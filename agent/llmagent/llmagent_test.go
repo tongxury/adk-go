@@ -1280,8 +1280,11 @@ func TestAgentTransfer(t *testing.T) {
 			t.Fatalf("failed to create rootAgent: %v", err)
 		}
 
+		// custom 分支通过工具响应返回可选目标，让模型纠正调用后继续执行；
+		// 同时核对可选列表，避免上游旧错误格式掩盖了目标筛选或错误转移。
 		errorResponse := genai.NewContentFromFunctionResponse("transfer_to_agent", map[string]any{
-			"error": `agent "nobody" is not a valid transfer target; available agents: sub_agent_1`,
+			"error":            "The requested agent is not an allowed transfer target. Use an available delegation tool for task or single-turn agents, or choose a target from available_agents.",
+			"available_agents": []string{"sub_agent_1"},
 		}, "user")
 		check(t, rootAgent, [][]content{
 			0: {

@@ -584,77 +584,77 @@ func TestAgentTransfer_ProcessRequest(t *testing.T) {
 }
 
 func TestTransferToAgentToolRun(t *testing.T) {
-	// newTool returns the transfer tool of an agent with a single sub-agent,
-	// "TestAgent".
-	newTool := func(t *testing.T) *llminternal.TransferToAgentTool {
+	// Build a mixed-mode declaration once for both allowed and rejected calls.
+	// Task/single-turn children must remain callable through delegation tools,
+	// while only the Chat child is permitted as a transfer target.
+	newAgent := func(name string, mode llmagent.Mode, subs ...agent.Agent) agent.Agent {
 		t.Helper()
-		llm := &struct{ model.LLM }{}
-		sub, err := llmagent.New(llmagent.Config{Name: "TestAgent", Model: llm})
+		a, err := llmagent.New(llmagent.Config{Name: name, Mode: mode, SubAgents: subs, DisallowTransferToParent: true, DisallowTransferToPeers: true})
 		if err != nil {
 			t.Fatal(err)
 		}
-		root, err := llmagent.New(llmagent.Config{Name: "Root", Model: llm, SubAgents: []agent.Agent{sub}})
-		if err != nil {
-			t.Fatal(err)
-		}
-		invCtx := icontext.NewInvocationContext(t.Context(), icontext.InvocationContextParams{Agent: root})
-		curTool, err := llminternal.NewTransferToAgentTool(invCtx, root, nil, []agent.Agent{sub})
-		if err != nil {
-			t.Fatal(err)
-		}
-		return curTool
+		return a
 	}
+	current := newAgent("root", llmagent.ModeChat,
+		newAgent("TestAgent", llmagent.ModeChat),
+		newAgent("task", llmagent.ModeTask),
+		newAgent("single", llmagent.ModeSingleTurn),
+	)
+	invCtx := icontext.NewInvocationContext(t.Context(), icontext.InvocationContextParams{Agent: current})
+	req := &model.LLMRequest{}
+	for _, err := range llminternal.AgentTransferRequestProcessor(invCtx, req, &llminternal.Flow{}) {
+		if err != nil {
+			t.Fatal(err)
+		}
+	}
+	curTool := req.Tools["transfer_to_agent"].(*llminternal.TransferToAgentTool)
 
 	t.Run("Success", func(t *testing.T) {
-		curTool := newTool(t)
-
-		invCtx := icontext.NewInvocationContext(t.Context(), icontext.InvocationContextParams{})
 		ctx := agent.NewToolContext(invCtx, "", &session.EventActions{}, nil)
-
 		wantAgentName := "TestAgent"
 		args := map[string]any{"agent_name": wantAgentName}
-		if _, err := curTool.Run(ctx, args); err != nil {
-			t.Fatalf("Run(%v) failed: %v", args, err)
+		result, err := curTool.Run(ctx, args)
+		if err != nil || result["error"] != nil {
+			t.Fatal("allowed transfer failed")
 		}
 		if got, want := ctx.Actions().TransferToAgent, wantAgentName; got != want {
-			t.Errorf("Run(%v) did not set TransferToAgent, got %q, want %q", args, got, want)
+			t.Error("allowed transfer did not set its target")
 		}
 	})
 
-	t.Run("UnknownAgent", func(t *testing.T) {
-		curTool := newTool(t)
-
-		invCtx := icontext.NewInvocationContext(t.Context(), icontext.InvocationContextParams{})
-		ctx := agent.NewToolContext(invCtx, "", &session.EventActions{}, nil)
-
-		args := map[string]any{"agent_name": "nobody"}
-		_, err := curTool.Run(ctx, args)
-		if err == nil || !strings.Contains(err.Error(), "TestAgent") {
-			t.Fatalf("Run(%v) error = %v, want an error naming the available agents", args, err)
-		}
-		if got := ctx.Actions().TransferToAgent; got != "" {
-			t.Errorf("Run(%v) set TransferToAgent = %q, want it unset", args, got)
+	t.Run("UnavailableTargets", func(t *testing.T) {
+		for _, target := range []string{"task", "single", "unknown", "root"} {
+			t.Run(target, func(t *testing.T) {
+				ctx := agent.NewToolContext(invCtx, "", &session.EventActions{}, nil)
+				result, err := curTool.Run(ctx, map[string]any{"agent_name": target})
+				if err != nil || result["error"] == nil || ctx.Actions().TransferToAgent != "" {
+					t.Fatal("unavailable target must return a correction without setting a transfer")
+				}
+				if available, ok := result["available_agents"].([]string); !ok || !slices.Equal(available, []string{"TestAgent"}) {
+					t.Error("correction must contain only the declared transfer targets")
+				}
+			})
 		}
 	})
 
 	t.Run("InvalidArguments", func(t *testing.T) {
 		testCases := []struct {
-			name    string
-			args    map[string]any
-			wantErr string
+			name string
+			args any
 		}{
-			{name: "NoAgentName", args: map[string]any{}, wantErr: "empty agent_name"},
-			{name: "NilArg", args: nil, wantErr: "empty agent_name"},
-			{name: "InvalidType", args: map[string]any{"agent_name": 123}, wantErr: "empty agent_name"},
-			{name: "InvalidValue", args: map[string]any{"agent_name": ""}, wantErr: "empty agent_name"},
+			{name: "NoAgentName", args: map[string]any{}},
+			{name: "NilArg", args: nil},
+			{name: "InvalidType", args: map[string]any{"agent_name": 123}},
+			{name: "InvalidValue", args: map[string]any{"agent_name": ""}},
+			{name: "NonMapArgs", args: "invalid"},
 		}
 
 		for _, tc := range testCases {
 			t.Run(tc.name, func(t *testing.T) {
-				curTool := newTool(t)
+				curTool := &llminternal.TransferToAgentTool{}
 				ctx := agent.NewToolContext(icontext.NewInvocationContext(t.Context(), icontext.InvocationContextParams{}), "", nil, nil)
-				if got, err := curTool.Run(ctx, tc.args); err == nil || !strings.Contains(err.Error(), tc.wantErr) {
-					t.Fatalf("Run(%v) = (%v, %v), want error containing %q", tc.args, got, err, tc.wantErr)
+				if _, err := curTool.Run(ctx, tc.args); err == nil {
+					t.Fatal("invalid arguments did not return an error")
 				}
 			})
 		}
