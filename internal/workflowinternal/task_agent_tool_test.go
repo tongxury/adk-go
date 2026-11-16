@@ -31,7 +31,12 @@ import (
 const (
 	taskAgentName = "task_agent"
 	taskAgentDesc = "Solves a delegated task."
-	taskSuffix    = "IMPORTANT: This tool delegates execution to a specialized agent. Do NOT call this tool in parallel with any other tools."
+	// 固定预期声明，验证父级实际可见的工具提示同时保留委派限制和最新交付、真实确认状态约束。
+	taskSuffix = `IMPORTANT: This tool delegates execution to a specialized agent. Do NOT call this tool in parallel with any other tools.
+The sub-agent may communicate directly with the user, revise its work and obtain confirmations that are not visible in your conversation history.
+When it returns, prioritize its latest deliverable and handoff, including subsequent user requirements, revisions and actual confirmation status, over your original delegation. Newer explicit user instructions still take precedence.
+Preserve the resulting deliverables and exact links. Do not undo user-agreed revisions, regenerate confirmed work or ask for the same confirmation again unless the user requests a change or the handoff identifies an unresolved conflict.
+Task completion alone does not imply user approval. Preserve any reported pending decisions or missing confirmations; do not claim they were resolved.`
 )
 
 var taskAgentOutputSchema = &genai.Schema{

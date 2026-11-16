@@ -137,9 +137,15 @@ Do not replace requested deliverables with a summary of what you accomplished.
 	FinishTaskValidationErrorTemplate = "Invoking `%s()` failed due to validation errors:\n%s\nYou could retry calling this tool, but it is IMPORTANT for you to provide all the mandatory parameters with correct types."
 	FinishTaskSuccessResult           = "Task completed."
 
-	// TaskAgentDelegationInstruction 会追加到委派 agent 的工具声明，禁止与其他工具并行委派。
-	TaskAgentDelegationInstruction = "IMPORTANT: This tool delegates execution to a specialized agent. Do NOT call this tool in parallel with any other tools."
-	TaskAgentRequestDescription    = "Detailed instructions or context for the task sub-agent."
+	// TaskAgentDelegationInstruction 会追加到委派 agent 的工具声明，在上游并行委派限制外补充结果交接规则。
+	// 子任务的隔离历史可能包含父级看不到的用户反馈、修改和确认，因此接收结果时应沿用
+	// 最新交付与交接状态，不能拿最初委派覆盖后续调整；也不能把任务完成推断成用户已确认。
+	TaskAgentDelegationInstruction = `IMPORTANT: This tool delegates execution to a specialized agent. Do NOT call this tool in parallel with any other tools.
+The sub-agent may communicate directly with the user, revise its work and obtain confirmations that are not visible in your conversation history.
+When it returns, prioritize its latest deliverable and handoff, including subsequent user requirements, revisions and actual confirmation status, over your original delegation. Newer explicit user instructions still take precedence.
+Preserve the resulting deliverables and exact links. Do not undo user-agreed revisions, regenerate confirmed work or ask for the same confirmation again unless the user requests a change or the handoff identifies an unresolved conflict.
+Task completion alone does not imply user approval. Preserve any reported pending decisions or missing confirmations; do not claim they were resolved.`
+	TaskAgentRequestDescription = "Detailed instructions or context for the task sub-agent."
 
 	// SkillToolsetDefaultSystemInstruction 是技能发现、加载工具的默认系统约束。
 	SkillToolsetDefaultSystemInstruction = "You can use specialized 'skills' to help you with complex tasks. You MUST use the skill tools to interact with these skills.\n\n" +
