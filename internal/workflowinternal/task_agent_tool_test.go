@@ -31,8 +31,11 @@ import (
 const (
 	taskAgentName = "task_agent"
 	taskAgentDesc = "Solves a delegated task."
-	// 固定预期声明，验证父级实际可见的工具提示同时保留委派限制和最新交付、真实确认状态约束。
+	// 固定预期声明，验证需求边界与来源约束实际进入父级可见的工具声明，而不只存在于常量中。
 	taskSuffix = `IMPORTANT: This tool delegates execution to a specialized agent. Do NOT call this tool in parallel with any other tools.
+Preserve the original task's goal, scope, deliverable format and explicit constraints when delegating, and include the context and references needed to execute it.
+You may plan implementation steps within that scope. Do not expand the deliverables or their quantity beyond the user's request and the tool's contract.
+Clearly distinguish explicit user requirements, your execution plan and unresolved assumptions. Do not present your own choices or assumptions as user requests, revisions or approvals.
 The sub-agent may communicate directly with the user, revise its work and obtain confirmations that are not visible in your conversation history.
 When it returns, prioritize its latest deliverable and handoff, including subsequent user requirements, revisions and actual confirmation status, over your original delegation. Newer explicit user instructions still take precedence.
 Preserve the resulting deliverables and exact links. Do not undo user-agreed revisions, regenerate confirmed work or ask for the same confirmation again unless the user requests a change or the handoff identifies an unresolved conflict.
@@ -52,7 +55,7 @@ var defaultTaskRequestParams = &genai.Schema{
 	Properties: map[string]*genai.Schema{
 		"request": {
 			Type:        "STRING",
-			Description: "Detailed instructions or context for the task sub-agent.",
+			Description: "Task instructions, necessary context and references, preserving the original goal, scope, deliverable format and explicit constraints. Distinguish explicit user requirements from your execution plan and unresolved assumptions; do not invent user requests, revisions or approvals.",
 		},
 	},
 	Required: []string{"request"},

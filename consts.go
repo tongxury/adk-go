@@ -114,6 +114,7 @@ If neither you nor the other agents are best for the question, transfer to your 
 	// 却只回传“已完成”的摘要，导致父级拿不到脚本正文、生成结果或下载链接。
 	// 同样要求交接用户的最新需求、替代旧要求的修改和真实确认状态，让父级理解成品
 	// 为什么偏离最初委派；确认只陈述已发生的事实，不因此强制新增确认步骤或改动输出 schema。
+	// 交接时保留需求来源，避免把父级执行安排或未验证假设升级为用户提出或确认的要求。
 	FinishTaskToolDescription   = "Signal that this agent has completed its delegated task. Call this when you have finished your delegated task, passing the complete final deliverable together with the user's latest requirements, revisions and actual confirmation status in the parameters, within the declared output schema."
 	FinishTaskOutputDescription = "The complete final deliverable for the delegated task, preceded by a concise handoff of the user's latest requirements, changes replacing the original request and actual confirmation status. Include all requested content and exact generated image, video and download URLs. Do not replace the deliverable with a summary of what you accomplished."
 	FinishTaskOutputDataSuffix  = " Pass the required output data in the parameters."
@@ -128,6 +129,8 @@ When using the default schema, put the full answer in 'result'.
 The delegating agent receives only these parameters as the task result;
 it does not automatically receive your ordinary text messages.
 In the default 'result', briefly state the user's final requirements, which original requirements the user changed, and what the user actually confirmed before presenting the complete deliverable. Use the user's language.
+Distinguish explicit user requirements from the delegating agent's execution plan and unresolved assumptions in this handoff.
+Do not attribute the delegating agent's choices or unverified assumptions to the user as requests, revisions or approvals. Preserve the source and uncertainty of those instructions.
 For example, if the user changed the request to a cat script and explicitly approved that draft: "Confirmed with the user. Final user request: a cat script, replacing the originally requested dog script. The user approved the cat draft."
 Only claim user confirmation when it actually occurred. Otherwise state that confirmation was not obtained, and identify any outstanding decisions. Do not request extra confirmation solely for this handoff.
 For custom output schemas, include this handoff only in existing fields that can represent it; do not add fields, change types or violate the schema.
@@ -140,12 +143,16 @@ Do not replace requested deliverables with a summary of what you accomplished.
 	// TaskAgentDelegationInstruction 会追加到委派 agent 的工具声明，在上游并行委派限制外补充结果交接规则。
 	// 子任务的隔离历史可能包含父级看不到的用户反馈、修改和确认，因此接收结果时应沿用
 	// 最新交付与交接状态，不能拿最初委派覆盖后续调整；也不能把任务完成推断成用户已确认。
+	// 委派允许范围内的执行规划，但必须保留原始交付约束和需求来源，不能凭空扩大数量或替用户提出要求。
 	TaskAgentDelegationInstruction = `IMPORTANT: This tool delegates execution to a specialized agent. Do NOT call this tool in parallel with any other tools.
+Preserve the original task's goal, scope, deliverable format and explicit constraints when delegating, and include the context and references needed to execute it.
+You may plan implementation steps within that scope. Do not expand the deliverables or their quantity beyond the user's request and the tool's contract.
+Clearly distinguish explicit user requirements, your execution plan and unresolved assumptions. Do not present your own choices or assumptions as user requests, revisions or approvals.
 The sub-agent may communicate directly with the user, revise its work and obtain confirmations that are not visible in your conversation history.
 When it returns, prioritize its latest deliverable and handoff, including subsequent user requirements, revisions and actual confirmation status, over your original delegation. Newer explicit user instructions still take precedence.
 Preserve the resulting deliverables and exact links. Do not undo user-agreed revisions, regenerate confirmed work or ask for the same confirmation again unless the user requests a change or the handoff identifies an unresolved conflict.
 Task completion alone does not imply user approval. Preserve any reported pending decisions or missing confirmations; do not claim they were resolved.`
-	TaskAgentRequestDescription = "Detailed instructions or context for the task sub-agent."
+	TaskAgentRequestDescription = "Task instructions, necessary context and references, preserving the original goal, scope, deliverable format and explicit constraints. Distinguish explicit user requirements from your execution plan and unresolved assumptions; do not invent user requests, revisions or approvals."
 
 	// SkillToolsetDefaultSystemInstruction 是技能发现、加载工具的默认系统约束。
 	SkillToolsetDefaultSystemInstruction = "You can use specialized 'skills' to help you with complex tasks. You MUST use the skill tools to interact with these skills.\n\n" +

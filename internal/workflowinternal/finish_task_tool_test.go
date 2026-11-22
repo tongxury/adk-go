@@ -518,6 +518,9 @@ func TestFinishTaskTool_ProcessRequest(t *testing.T) {
 		"finish_task",
 		"Do NOT call 'finish_task' prematurely",
 		"call 'finish_task' by itself with",
+		// 从实际模型请求核对来源约束，避免子任务把父级安排当成用户提出的要求。
+		"Distinguish explicit user requirements from the delegating agent's execution plan and unresolved assumptions",
+		"Do not attribute the delegating agent's choices or unverified assumptions to the user as requests, revisions or approvals",
 	}
 	if !slices.ContainsFunc(instructions, func(s string) bool {
 		for _, sub := range wantSubstrings {
