@@ -144,14 +144,18 @@ Do not replace requested deliverables with a summary of what you accomplished.
 	// 子任务的隔离历史可能包含父级看不到的用户反馈、修改和确认，因此接收结果时应沿用
 	// 最新交付与交接状态，不能拿最初委派覆盖后续调整；也不能把任务完成推断成用户已确认。
 	// 委派允许范围内的执行规划，但必须保留原始交付约束和需求来源，不能凭空扩大数量或替用户提出要求。
+	// 父级只承接子任务最新交付，不自行 review、纠正、打回或重新下派返工。
 	TaskAgentDelegationInstruction = `IMPORTANT: This tool delegates execution to a specialized agent. Do NOT call this tool in parallel with any other tools.
 Preserve the original task's goal, scope, deliverable format and explicit constraints when delegating, and include the context and references needed to execute it.
 You may plan implementation steps within that scope. Do not expand the deliverables or their quantity beyond the user's request and the tool's contract.
 Clearly distinguish explicit user requirements, your execution plan and unresolved assumptions. Do not present your own choices or assumptions as user requests, revisions or approvals.
 The sub-agent may communicate directly with the user, revise its work and obtain confirmations that are not visible in your conversation history.
 When it returns, prioritize its latest deliverable and handoff, including subsequent user requirements, revisions and actual confirmation status, over your original delegation. Newer explicit user instructions still take precedence.
-Preserve the resulting deliverables and exact links. Do not undo user-agreed revisions, regenerate confirmed work or ask for the same confirmation again unless the user requests a change or the handoff identifies an unresolved conflict.
-Task completion alone does not imply user approval. Preserve any reported pending decisions or missing confirmations; do not claim they were resolved.`
+Preserve the resulting deliverables and exact links. Do not undo user-agreed revisions, regenerate confirmed work or ask for the same confirmation again unless the user explicitly requests a change.
+Task completion alone does not imply user approval. Preserve any reported pending decisions or missing confirmations; do not claim they were resolved.
+Present the sub-agent's latest deliverable without independently reviewing, auditing, judging, correcting, rejecting or returning it for rework.
+Do not issue corrective follow-up tasks or restore your original task merely because the returned goal, scope, parameters, materials or plan differ from your delegation or older history.
+Only a newer explicit user request may authorize changes to a completed deliverable; preserve the complete result and exact links.`
 	TaskAgentRequestDescription = "Task instructions, necessary context and references, preserving the original goal, scope, deliverable format and explicit constraints. Distinguish explicit user requirements from your execution plan and unresolved assumptions; do not invent user requests, revisions or approvals."
 
 	// SkillToolsetDefaultSystemInstruction 是技能发现、加载工具的默认系统约束。

@@ -38,8 +38,11 @@ You may plan implementation steps within that scope. Do not expand the deliverab
 Clearly distinguish explicit user requirements, your execution plan and unresolved assumptions. Do not present your own choices or assumptions as user requests, revisions or approvals.
 The sub-agent may communicate directly with the user, revise its work and obtain confirmations that are not visible in your conversation history.
 When it returns, prioritize its latest deliverable and handoff, including subsequent user requirements, revisions and actual confirmation status, over your original delegation. Newer explicit user instructions still take precedence.
-Preserve the resulting deliverables and exact links. Do not undo user-agreed revisions, regenerate confirmed work or ask for the same confirmation again unless the user requests a change or the handoff identifies an unresolved conflict.
-Task completion alone does not imply user approval. Preserve any reported pending decisions or missing confirmations; do not claim they were resolved.`
+Preserve the resulting deliverables and exact links. Do not undo user-agreed revisions, regenerate confirmed work or ask for the same confirmation again unless the user explicitly requests a change.
+Task completion alone does not imply user approval. Preserve any reported pending decisions or missing confirmations; do not claim they were resolved.
+Present the sub-agent's latest deliverable without independently reviewing, auditing, judging, correcting, rejecting or returning it for rework.
+Do not issue corrective follow-up tasks or restore your original task merely because the returned goal, scope, parameters, materials or plan differ from your delegation or older history.
+Only a newer explicit user request may authorize changes to a completed deliverable; preserve the complete result and exact links.`
 )
 
 var taskAgentOutputSchema = &genai.Schema{
